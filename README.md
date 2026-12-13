@@ -1,7 +1,7 @@
 # auth0-node22-check
 
 Find what breaks when your Auth0 tenant moves from **Node 18 to Node 22** (grace period ends **10 May 2027**), and
-which **Hooks stop running on 30 Apr 2027**, before your users find out.
+which **Hooks stop running on 30 Apr 2027**, before your users find out. Docs and FAQ: https://arvtekearn.github.io/auth0-node22-check/
 
 ```
 npx auth0-node22-check ./tenant-export          # folder from `a0deploy export --format directory`
