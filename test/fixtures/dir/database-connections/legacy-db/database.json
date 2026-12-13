@@ -1,0 +1,2 @@
+{ "name": "legacy-db", "strategy": "auth0", "options": { "enabledDatabaseCustomization": true,
+  "customScripts": { "login": "./login.js", "get_user": "./get_user.js" } } }

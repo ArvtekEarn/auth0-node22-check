@@ -1,0 +1,2 @@
+{ "name": "clean", "code": "./actions/clean/code.js", "runtime": "node22", "dependencies": [],
+  "supported_triggers": [{ "id": "post-login", "version": "v3" }] }

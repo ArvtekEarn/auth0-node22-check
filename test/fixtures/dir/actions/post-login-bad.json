@@ -1,0 +1,3 @@
+{ "name": "post-login-bad", "code": "./actions/post-login-bad/code.js", "runtime": "node18",
+  "dependencies": [{ "name": "axios", "version": "1.6.0" }],
+  "supported_triggers": [{ "id": "post-login", "version": "v3" }], "deployed": true }

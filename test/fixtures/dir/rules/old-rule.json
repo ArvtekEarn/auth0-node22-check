@@ -1,0 +1,1 @@
+{ "name": "old-rule", "script": "./old-rule.js", "stage": "login_success", "order": 1, "enabled": true }

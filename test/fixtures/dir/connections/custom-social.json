@@ -1,0 +1,2 @@
+{ "name": "custom-social", "strategy": "oauth2", "options": { "scripts": {
+  "fetchUserProfile": "function(accessToken, ctx, cb) { const axios = require('@octokit/rest'); cb(null, {}); }" } } }

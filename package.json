@@ -1,0 +1,18 @@
+{
+  "name": "auth0-node22-check",
+  "version": "0.1.0",
+  "description": "Find what breaks when your Auth0 tenant moves from Node 18 to Node 22 (deadline 10 May 2027) and which Hooks stop on 30 Apr 2027. Reads an auth0-deploy-cli export or your tenant (read-only).",
+  "bin": { "auth0-node22-check": "bin/auth0-node22-check.js" },
+  "main": "src/index.js",
+  "files": ["bin", "src", "data", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test test/checks.test.js" },
+  "engines": { "node": ">=18" },
+  "keywords": ["auth0", "node22", "actions", "rules", "hooks", "migration", "auth0-deploy-cli"],
+  "license": "MIT",
+  "dependencies": {
+    "acorn": "^8.15.0",
+    "acorn-walk": "^8.3.4",
+    "js-yaml": "^4.1.0",
+    "semver": "^7.7.0"
+  }
+}

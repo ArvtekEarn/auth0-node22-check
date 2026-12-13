@@ -1,0 +1,1 @@
+{ "name": "pre-reg", "triggerId": "pre-user-registration", "script": "./pre-reg.js", "enabled": false, "dependencies": { "uuid": "8.3.2" } }

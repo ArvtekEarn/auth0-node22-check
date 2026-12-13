@@ -1,0 +1,27 @@
+tenant:
+  friendly_name: 'YAML fixture'
+  sandbox_version: '22'
+rules:
+  - name: add-claims
+    script: ./rules/add-claims.js
+    stage: login_success
+    enabled: true
+    order: 1
+hooks:
+  - name: cce
+    triggerId: credentials-exchange
+    script: "module.exports = function (client, scope, audience, context, cb) { cb(null, { scope: scope, env: '##ENV##' }); };"
+    enabled: true
+actions:
+  - name: missing-file
+    code: ./actions/nope/code.js
+    runtime: node22
+    supported_triggers:
+      - id: post-login
+        version: v3
+databases:
+  - name: users
+    options:
+      enabledDatabaseCustomization: true
+      customScripts:
+        login: "function login(email, password, callback) { const x = require('xmldom@0.1.19'); callback(null); }"
