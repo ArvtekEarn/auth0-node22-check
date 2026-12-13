@@ -1,0 +1,65 @@
+name: action-test
+# Runs the GitHub Action (action.yml) on the test fixtures.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'auth0-node22-check version for the npx path (empty = this tag version)'
+        default: ''
+jobs:
+  clean-passes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        uses: ./
+        with:
+          path: test/fixtures/clean
+          version: local
+      - run: test "${{ steps.a.outputs.errors }}" = "0"
+  errors-fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        uses: ./
+        continue-on-error: true
+        with:
+          path: test/fixtures/dir
+          version: local
+      - name: The step must have failed with 15 errors
+        run: |
+          test "${{ steps.a.outcome }}" = "failure"
+          test "${{ steps.a.outputs.errors }}" = "15"
+  no-fail-yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        uses: ./
+        with:
+          path: test/fixtures/yaml/tenant.yaml
+          version: local
+          no-fail: 'true'
+      - run: test "${{ steps.a.outputs.errors }}" -gt 0
+  npx-path:
+    # The default path: npx auth0-node22-check@<version of this tag> from npm (skipped until that version is on npm).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V="${{ inputs.version }}"; V="${V:-$(node -p 'require("./package.json").version')}"
+          if npm view "auth0-node22-check@$V" version >/dev/null 2>&1; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "$V not on npm yet: skipping"; fi
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+      - id: a
+        if: steps.v.outputs.ok == 'true'
+        uses: ./
+        with:
+          path: test/fixtures/dir
+          no-fail: 'true'
+          version: ${{ steps.v.outputs.v }}
+      - if: steps.v.outputs.ok == 'true'
+        run: test "${{ steps.a.outputs.errors }}" = "15"

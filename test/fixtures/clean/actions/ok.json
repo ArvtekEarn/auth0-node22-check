@@ -1,0 +1,2 @@
+{ "name": "ok", "code": "./actions/ok/code.js", "runtime": "node22", "dependencies": [],
+  "supported_triggers": [{ "id": "post-login", "version": "v3" }] }

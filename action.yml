@@ -1,0 +1,88 @@
+name: 'Auth0 Node 22 check'
+description: 'Find what breaks when your Auth0 tenant moves from Node 18 to Node 22 (10 May 2027) and which Hooks stop on 30 Apr 2027.'
+author: 'ArvtekEarn'
+branding:
+  icon: 'shield'
+  color: 'orange'
+inputs:
+  path:
+    description: 'auth0-deploy-cli export: a directory (a0deploy export --format directory) or a tenant.yaml file. Leave empty with live: true.'
+    required: false
+    default: ''
+  live:
+    description: 'Read the tenant through the Management API instead (read-only, GET only). Needs AUTH0_DOMAIN and AUTH0_TOKEN in env.'
+    required: false
+    default: 'false'
+  no-fail:
+    description: 'Do not fail the step when errors are found (the report is still written).'
+    required: false
+    default: 'false'
+  npm:
+    description: 'Also check Action/Hook dependencies on the npm registry (engines, deprecated).'
+    required: false
+    default: 'false'
+  args:
+    description: 'Extra CLI options, e.g. "--refresh-modules --verbose".'
+    required: false
+    default: ''
+  version:
+    description: 'auth0-node22-check version to run with npx. Default: the version of this action tag. "local" runs the code of this action checkout (for testing the action itself).'
+    required: false
+    default: ''
+outputs:
+  errors:
+    description: 'Number of errors found'
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: 'Number of warnings found'
+    value: ${{ steps.check.outputs.warnings }}
+  report:
+    description: 'Path of the Markdown report file'
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - id: check
+      shell: bash
+      env:
+        IN_PATH: ${{ inputs.path }}
+        IN_LIVE: ${{ inputs.live }}
+        IN_NOFAIL: ${{ inputs.no-fail }}
+        IN_NPM: ${{ inputs.npm }}
+        IN_ARGS: ${{ inputs.args }}
+        IN_VERSION: ${{ inputs.version }}
+      run: |
+        set -u
+        if [ "$IN_VERSION" = "local" ]; then
+          (cd "$GITHUB_ACTION_PATH" && npm ci --omit=dev --no-audit --no-fund --silent)
+          CMD=(node "$GITHUB_ACTION_PATH/bin/auth0-node22-check.js")
+        else
+          V="${IN_VERSION:-$(node -p "require(process.argv[1]).version" "$GITHUB_ACTION_PATH/package.json")}"
+          CMD=(npx --yes "auth0-node22-check@$V")
+        fi
+        OPTS=(--format md --out "$RUNNER_TEMP/auth0-node22-report.md" --no-fail)
+        [ "$IN_LIVE" = "true" ] && OPTS+=(--live)
+        [ "$IN_NPM" = "true" ] && OPTS+=(--npm)
+        # shellcheck disable=SC2206 - extra args are split on spaces on purpose
+        [ -n "$IN_ARGS" ] && OPTS+=($IN_ARGS)
+        TARGET=()
+        [ -n "$IN_PATH" ] && TARGET=("$(realpath "$IN_PATH")")
+        # run from RUNNER_TEMP: npx inside a checkout of this package itself would not find the bin
+        if ! (cd "$RUNNER_TEMP" && "${CMD[@]}" "${TARGET[@]}" "${OPTS[@]}"); then
+          echo "::error title=auth0-node22-check::the checker could not run (see the log above)"
+          exit 2
+        fi
+        R="$RUNNER_TEMP/auth0-node22-report.md"
+        cat "$R" >> "$GITHUB_STEP_SUMMARY"
+        E=$(grep -oE '\*\*[0-9]+ errors\*\*' "$R" | grep -oE '[0-9]+' | head -1)
+        W=$(grep -oE '[0-9]+ warnings' "$R" | grep -oE '[0-9]+' | head -1)
+        E=${E:-0}; W=${W:-0}
+        { echo "errors=$E"; echo "warnings=$W"; echo "report=$R"; } >> "$GITHUB_OUTPUT"
+        echo "auth0-node22-check: $E errors, $W warnings (full report in the job summary)"
+        if [ "$E" -gt 0 ] && [ "$IN_NOFAIL" != "true" ]; then
+          echo "::error title=Auth0 Node 22 check::$E errors must be fixed before the Node 18 runtime ends on 10 May 2027 (Hooks stop on 30 Apr 2027). See the job summary."
+          exit 1
+        fi

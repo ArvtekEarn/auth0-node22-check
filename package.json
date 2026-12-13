@@ -1,6 +1,6 @@
 {
   "name": "auth0-node22-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find what breaks when your Auth0 tenant moves from Node 18 to Node 22 (deadline 10 May 2027) and which Hooks stop on 30 Apr 2027. Reads an auth0-deploy-cli export or your tenant (read-only).",
   "repository": {
     "type": "git",
