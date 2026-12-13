@@ -2,12 +2,44 @@
   "name": "auth0-node22-check",
   "version": "0.1.0",
   "description": "Find what breaks when your Auth0 tenant moves from Node 18 to Node 22 (deadline 10 May 2027) and which Hooks stop on 30 Apr 2027. Reads an auth0-deploy-cli export or your tenant (read-only).",
-  "bin": { "auth0-node22-check": "bin/auth0-node22-check.js" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArvtekEarn/auth0-node22-check.git"
+  },
+  "homepage": "https://github.com/ArvtekEarn/auth0-node22-check#readme",
+  "bugs": {
+    "url": "https://github.com/ArvtekEarn/auth0-node22-check/issues"
+  },
+  "bin": {
+    "auth0-node22-check": "bin/auth0-node22-check.js"
+  },
   "main": "src/index.js",
-  "files": ["bin", "src", "data", "README.md", "LICENSE"],
-  "scripts": { "test": "node --test test/checks.test.js" },
-  "engines": { "node": ">=18" },
-  "keywords": ["auth0", "node22", "actions", "rules", "hooks", "migration", "auth0-deploy-cli"],
+  "files": [
+    "bin",
+    "src",
+    "data",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/checks.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "auth0",
+    "node22",
+    "actions",
+    "rules",
+    "hooks",
+    "migration",
+    "auth0-deploy-cli",
+    "node18",
+    "deprecation",
+    "auth0-actions",
+    "cli"
+  ],
   "license": "MIT",
   "dependencies": {
     "acorn": "^8.15.0",

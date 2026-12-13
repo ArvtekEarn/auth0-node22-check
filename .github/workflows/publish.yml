@@ -1,0 +1,52 @@
+name: publish
+# Publishes to npm when a v* tag is pushed, with npm trusted publishing (OIDC): no npm token.
+# npmjs.com -> package -> Settings -> Trusted publisher must name: ArvtekEarn / <this repo> / publish.yml
+# (this file's name; renaming it breaks publishing). "Allow npm publish" must be ticked there.
+# Docs: https://docs.npmjs.com/trusted-publishers
+# Only a v* tag push, or a manual run with dry_run unticked, publishes; anything else is a dry run.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (npm publish --dry-run, nothing is published)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  id-token: write  # required for OIDC trusted publishing and provenance
+jobs:
+  publish:
+    runs-on: ubuntu-latest  # trusted publishing works only on GitHub-hosted runners
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false  # no cache in release builds (npm docs)
+      - name: Ensure npm >= 11.5.1 (needed for trusted publishing)
+        run: |
+          v="$(npm --version)"
+          echo "npm $v"
+          if ! node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$v"; then
+            npm install -g npm@11
+            npm --version
+          fi
+      - run: npm ci
+      - run: npm test  # never publish a red build
+      - name: Publish (dry run)
+        if: ${{ !((github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) }}
+        # Throwaway prerelease version so the check doesn't hit "cannot publish over" an existing version.
+        run: |
+          npm version "$(node -p 'require("./package.json").version')-dryrun.${{ github.run_number }}" --no-git-tag-version --ignore-scripts
+          npm publish --dry-run --provenance --access public --tag dryrun
+      - name: Publish
+        if: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) }}
+        run: npm publish --provenance --access public
+        # First publish only (0.1.0) needs the token: npm can't attach a trusted publisher to a package that doesn't exist yet,
+        # so this one uses the NPM_TOKEN org secret. Once the trusted publisher is saved on npmjs.com,
+        # remove these two lines: OIDC takes over (npm prefers OIDC when both are present).
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
