@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auth0 Node 18 → Node 22 migration checker (deadline 10 May 2027) | auth0-node22-check</title>
+<meta name="description" content="Free CLI and GitHub Action that lists what breaks when your Auth0 tenant moves from Node 18 to Node 22: filesystem writes, use npm, modules missing on Node 22, removed crypto APIs, and Hooks that stop on 30 April 2027.">
+<link rel="canonical" href="https://arvtekearn.github.io/auth0-node22-check/">
+<meta property="og:title" content="Auth0 Node 18 → Node 22 migration checker">
+<meta property="og:description" content="List what breaks in your Actions, Rules, Hooks and custom DB scripts before the Node 18 runtime ends on 10 May 2027. Free, MIT, read-only.">
+<meta property="og:url" content="https://arvtekearn.github.io/auth0-node22-check/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"auth0-node22-check","url":"https://arvtekearn.github.io/auth0-node22-check/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js)","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"downloadUrl":"https://www.npmjs.com/package/auth0-node22-check","codeRepository":"https://github.com/ArvtekEarn/auth0-node22-check","description":"Checks an Auth0 tenant (auth0-deploy-cli export or read-only Management API) for what breaks on the Node 22 extensibility runtime."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"When does the Auth0 Node 18 runtime end?","acceptedAnswer":{"@type":"Answer","text":"Auth0 deprecated the Node.js 18 extensibility runtime on 10 November 2026. The grace period ends on 10 May 2027. Before then, set the tenant runtime to Node 22 and create new versions of any Action still on node18."}},
+{"@type":"Question","name":"Can I still use Hooks?","acceptedAnswer":{"@type":"Answer","text":"Only until 30 April 2027. Hooks have been read-only since 18 November 2024: active Hooks still run and you can enable, disable and change their secrets, but you cannot edit their code. After 30 April 2027 Hooks stop running and are removed, ten days before the Node 18 grace period ends. Port each Hook to an Action (pre-user-registration, post-user-registration, post-change-password, send-phone-message, credentials-exchange)."}},
+{"@type":"Question","name":"Which npm modules are gone on Node 22?","acceptedAnswer":{"@type":"Answer","text":"Auth0's module list for Rules and custom database scripts has 300 module names and 467 versions on Node 22, against 1,118 names and 1,940 versions on Node 18 (measured 13 December 2026). 824 module names that could be required on Node 18 are not available on Node 22, for example sequelize, twilio, cheerio, cassandra-driver and oracledb, and many older versions of modules that remain."}},
+{"@type":"Question","name":"Are filesystem writes allowed on Node 22?","acceptedAnswer":{"@type":"Answer","text":"No. Auth0's migration guide says filesystem write access is disabled on Node 22: remove code that writes files, including temporary files."}}]}</script>
+<style>
+:root{--fg:#1d2430;--mut:#5b6575;--bg:#fff;--card:#f5f7fa;--line:#dde2ea;--acc:#b5470b;--bad:#b42318;--warn:#a15c00}
+@media (prefers-color-scheme:dark){:root{--fg:#e7ebf1;--mut:#a3adbb;--bg:#12161c;--card:#1b212a;--line:#2c3542;--acc:#ff9a5c;--bad:#ff8a80;--warn:#ffc266}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+main{max-width:900px;margin:0 auto;padding:24px 16px 64px}h1{font-size:1.75rem;line-height:1.25;margin:.2em 0 .3em}h2{font-size:1.25rem;margin-top:2em}h3{font-size:1.05rem;margin-bottom:.2em}
+.lead{color:var(--mut)}pre{background:var(--card);padding:12px 14px;border-radius:8px;overflow:auto;font-size:.9rem}code{background:var(--card);padding:1px 4px;border-radius:4px}pre code{padding:0}
+table{width:100%;border-collapse:collapse;font-size:.93rem}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--card)}
+.err{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}.dates{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.d{background:var(--card);border-radius:10px;padding:10px 14px;flex:1;min-width:180px}.d b{display:block;font-size:1.2rem;color:var(--acc)}a{color:var(--acc)}footer{margin-top:40px;color:var(--mut);font-size:.88rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Auth0 Node 18 → Node 22 migration checker</h1>
+<p class="lead"><b>auth0-node22-check</b> reads your Auth0 tenant and lists what breaks on the Node 22 extensibility runtime, script by
+script and line by line: Actions, Action modules, Rules, Hooks, custom database scripts and custom social connection scripts.
+Free and open source (MIT). It reads code; it never changes your tenant.</p>
+
+<div class="dates">
+  <div class="d"><b>10 Nov 2026</b>Node 18 runtime deprecated</div>
+  <div class="d"><b>30 Apr 2027</b>Hooks stop running and are removed</div>
+  <div class="d"><b>10 May 2027</b>Node 18 grace period ends</div>
+  <div class="d"><b>31 Jan 2028</b>Rules end of life</div>
+</div>
+<p class="lead" style="font-size:.88rem">Source: <a href="https://auth0.com/docs/troubleshoot/product-lifecycle/deprecations-and-migrations">Auth0 deprecations and migrations</a>,
+<a href="https://auth0.com/docs/customize/extensibility-runtime/migrate/from-node-18-to-node-22">Migrate from Node 18 to Node 22</a> (checked 13 Dec 2026).</p>
+
+<h2>Run it</h2>
+<pre><code>npx auth0-node22-check ./tenant-export          # folder from: a0deploy export --format directory
+npx auth0-node22-check ./tenant.yaml            # or the YAML export
+npx auth0-node22-check ./tenant --format md --out node22.md   # checklist for a ticket
+AUTH0_DOMAIN=acme.eu.auth0.com AUTH0_TOKEN=... npx auth0-node22-check --live   # read-only, GET requests only</code></pre>
+<p>Exit code 1 when errors are found, so it can gate a pipeline. <code>--npm</code> also checks Action dependencies on the npm registry.</p>
+
+<h2>What it checks</h2>
+<table>
+<tr><th>Check</th><th>Severity</th></tr>
+<tr><td>Tenant runtime (<code>sandbox_version</code>) below 22; legacy runtime override</td><td><span class="err">error</span> / <span class="warn">warn</span></td></tr>
+<tr><td>Action on node12, node16 or node18</td><td><span class="err">error</span></td></tr>
+<tr><td>Hook (removed 30 Apr 2027), with the Action trigger and handler to port it to</td><td><span class="err">error</span></td></tr>
+<tr><td>Filesystem writes (disabled on Node 22): <code>fs</code>, <code>fs/promises</code>, <code>fs-extra</code>, destructured imports, <code>open(…, 'w')</code>, tmp libraries</td><td><span class="err">error</span></td></tr>
+<tr><td><code>use npm</code> directive (gone on Node 22)</td><td><span class="err">error</span></td></tr>
+<tr><td><code>crypto.createCipher</code> / <code>createDecipher</code> (removed in Node 22)</td><td><span class="err">error</span></td></tr>
+<tr><td><code>require('module@version')</code> in Rules / DB / social scripts that is not in Auth0's Node 22 list, with the nearest listed version</td><td><span class="err">error</span></td></tr>
+<tr><td>Module-level variables written by a handler (Node 22 reuses module scope across executions)</td><td><span class="warn">warn</span></td></tr>
+<tr><td>Deprecated APIs: <code>util.isArray()</code> &amp; co, <code>util._extend</code>, <code>util.log</code>, <code>punycode</code>, <code>new Buffer()</code>, <code>SlowBuffer</code></td><td><span class="warn">warn</span></td></tr>
+<tr><td><code>--npm</code>: Action/Hook dependencies whose <code>engines</code> exclude Node 22, or deprecated on npm</td><td><span class="warn">warn</span></td></tr>
+</table>
+
+<h2>Use in CI (GitHub Action)</h2>
+<pre><code>- uses: actions/checkout@v4
+- uses: ArvtekEarn/auth0-node22-check@v0
+  with:
+    path: ./tenant        # a0deploy export folder or tenant.yaml
+    # no-fail: 'true'     # report only</code></pre>
+<p>The report goes to the job summary; the step fails while errors remain. Outputs: <code>errors</code>, <code>warnings</code>, <code>report</code>.
+Other CI systems: run the <code>npx</code> command and keep <code>node22.md</code> as an artifact.</p>
+
+<h2>FAQ</h2>
+<h3>Can I still use Hooks?</h3>
+<p>Until <b>30 April 2027</b> only. Hooks have been read-only since 18 November 2024: active Hooks still run, you can enable or
+disable them and change their secrets, but you can't edit their code (not in the Dashboard, the Management API, the Deploy CLI or
+Terraform). After 30 April 2027 they stop running and are removed — ten days <i>before</i> the Node 18 grace period ends. Port each
+Hook to an Action: pre-user-registration, post-user-registration, post-change-password, send-phone-message or
+credentials-exchange. The checker names the trigger and handler for each Hook it finds.</p>
+
+<h3>Which modules are gone on Node 22?</h3>
+<p>Rules and custom database scripts can only <code>require</code> modules on Auth0's list. On 13 December 2026 that list had
+<b>300 module names / 467 versions on Node 22</b>, against <b>1,118 names / 1,940 versions on Node 18</b>: 824 module names
+that worked on Node 18 are not available on Node 22 (for example <code>sequelize</code>, <code>twilio</code>, <code>cheerio</code>,
+<code>cassandra-driver</code>, <code>oracledb</code>), and many modules keep only some versions (<code>xmldom</code>: only 0.6.0;
+<code>auth0</code>: 2.4.0 to 4.37.1, but not every release). The checker flags every <code>require('name@version')</code> that is
+not on the Node 22 list and suggests the nearest listed version. Actions are different: they declare dependencies, which
+<code>--npm</code> checks against the registry.</p>
+
+<h3>Do custom database scripts and Rules change at the same time?</h3>
+<p>Custom database and custom social connection scripts follow the tenant's Extensibility runtime. Rules and Hooks follow it too
+unless a Legacy Extensibility override is set — so flipping the tenant setting moves all of them at once. Test in a development
+tenant first.</p>
+
+<h3>Can I write temporary files on Node 22?</h3>
+<p>No. Filesystem write access is disabled on Node 22. Keep data in memory or send it to an external store.</p>
+
+<h3>Is it safe to run against production?</h3>
+<p>The default mode reads an export you already have. <code>--live</code> only sends GET requests; give it a Management API token
+with read scopes only (<code>read:actions read:rules read:hooks read:connections read:tenant_settings</code>).</p>
+
+<h3>How sure is it?</h3>
+<p>It reads code, it does not run it. Errors are things Auth0's migration guide says break; warnings need a look. The module list
+is Auth0's own (the data behind <a href="https://auth0-extensions.github.io/canirequire/">Can I require</a>), bundled with a date;
+<code>--refresh-modules</code> fetches the current one.</p>
+
+<footer>
+<p><a href="https://github.com/ArvtekEarn/auth0-node22-check">GitHub</a> ·
+<a href="https://www.npmjs.com/package/auth0-node22-check">npm</a> ·
+<a href="https://github.com/ArvtekEarn/auth0-node22-check/issues">Report a false positive</a></p>
+<p>Not affiliated with Auth0 or Okta. MIT licence.</p>
+</footer>
+</main>
+</body>
+</html>
